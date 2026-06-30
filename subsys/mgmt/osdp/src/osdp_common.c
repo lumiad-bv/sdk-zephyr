@@ -21,7 +21,7 @@ LOG_MODULE_DECLARE(osdp, CONFIG_OSDP_LOG_LEVEL);
 
 void osdp_dump(const char *head, uint8_t *buf, int len)
 {
-	LOG_HEXDUMP_DBG(buf, len, head);
+	LOG_HEXDUMP_INF(buf, len, head);
 }
 
 uint16_t osdp_compute_crc16(const uint8_t *buf, size_t len)

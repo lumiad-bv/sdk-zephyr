@@ -29,8 +29,7 @@ struct osdp_device {
 	struct ring_buf rx_buf;
 	struct ring_buf tx_buf;
 #ifdef CONFIG_OSDP_MODE_PD
-	int rx_event_data;
-	struct k_fifo rx_event_fifo;
+	struct k_sem rx_event_sem;
 #endif
 	uint8_t rx_fbuf[OSDP_PACKET_BUF_SIZE];
 	uint8_t tx_fbuf[OSDP_PACKET_BUF_SIZE];
@@ -90,7 +89,7 @@ static void osdp_uart_isr(const struct device *dev, void *user_data)
 #ifdef CONFIG_OSDP_MODE_PD
 	if (p->wait_for_mark == 0) {
 		/* wake osdp_refresh thread */
-		k_fifo_put(&p->rx_event_fifo, &p->rx_event_data);
+		k_sem_give(&p->rx_event_sem);
 	}
 #endif
 }
@@ -168,7 +167,7 @@ void osdp_refresh(void *arg1, void *arg2, void *arg3)
 
 	while (1) {
 #ifdef CONFIG_OSDP_MODE_PD
-		k_fifo_get(&osdp_device.rx_event_fifo, K_FOREVER);
+		k_sem_take(&osdp_device.rx_event_sem, K_FOREVER);
 #else
 		k_msleep(50);
 #endif
@@ -190,7 +189,7 @@ static int osdp_init(void)
 	};
 
 #ifdef CONFIG_OSDP_MODE_PD
-	k_fifo_init(&p->rx_event_fifo);
+	k_sem_init(&p->rx_event_sem, 0, 1);
 #endif
 
 	ring_buf_init(&p->rx_buf, sizeof(p->rx_fbuf), p->rx_fbuf);
@@ -257,7 +256,8 @@ static int osdp_init(void)
 	/* kick off refresh thread */
 	k_thread_create(&osdp_refresh_thread, osdp_thread_stack,
 			CONFIG_OSDP_THREAD_STACK_SIZE, osdp_refresh,
-			NULL, NULL, NULL, K_PRIO_COOP(2), 0, K_NO_WAIT);
+			NULL, NULL, NULL,
+			K_PRIO_PREEMPT(CONFIG_OSDP_THREAD_PRIORITY), 0, K_NO_WAIT);
 	return 0;
 }
 

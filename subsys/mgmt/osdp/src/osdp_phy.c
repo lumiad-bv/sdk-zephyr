@@ -258,7 +258,7 @@ out_of_space_error:
 int osdp_phy_check_packet(struct osdp_pd *pd, uint8_t *buf, int len,
 			  int *one_pkt_len)
 {
-	uint16_t comp, cur;
+	uint16_t comp, cur, swapped_comp;
 	int pd_addr, pkt_len;
 	struct osdp_packet_header *pkt;
 
@@ -309,11 +309,14 @@ int osdp_phy_check_packet(struct osdp_pd *pd, uint8_t *buf, int len,
 		pkt_len -= 2; /* consume CRC */
 		cur = (buf[pkt_len + 1] << 8) | buf[pkt_len];
 		comp = osdp_compute_crc16(buf, pkt_len);
-		if (comp != cur) {
+		swapped_comp = ((comp & 0x00ff) << 8) | ((comp & 0xff00) >> 8);
+		if (comp != cur && swapped_comp != cur) {
 			LOG_ERR("Invalid crc 0x%04x/0x%04x", comp, cur);
 			pd->reply_id = REPLY_NAK;
 			pd->ephemeral_data[0] = OSDP_PD_NAK_MSG_CHK;
 			return OSDP_ERR_PKT_NACK;
+		} else if (swapped_comp == cur) {
+			// LOG_WRN("Accepting byte-swapped crc 0x%04x/0x%04x", comp, cur);
 		}
 	} else {
 		pkt_len -= 1; /* consume checksum */

@@ -56,11 +56,20 @@ config OSDP_THREAD_STACK_SIZE
 	help
 	  Thread stack size for osdp refresh thread
 
+config OSDP_THREAD_PRIORITY
+	int "OSDP thread priority"
+	default 8
+	range 0 14
+	help
+	  Preemptible priority for the OSDP refresh thread. Lower values run at
+	  higher priority. Keep this preemptible so active OSDP traffic cannot
+	  starve application threads.
+
 config OSDP_PACKET_TRACE
 	bool "Print bytes sent/received over OSDP to console"
 	help
 	  Prints bytes sent/received over OSDP to console for debugging.
-	  LOG_HEXDUMP_DBG() is used to achieve this and can be very verbose.
+	  LOG_HEXDUMP_INF() is used to achieve this and can be very verbose.
 
 config OSDP_SKIP_MARK_BYTE
 	bool "Skip sending the initial marking byte (0xFF)"
